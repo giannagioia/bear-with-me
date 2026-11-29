@@ -1941,4 +1941,21 @@ const _r=render;render=function(){const r=_r.apply(this,arguments);try{depth()}c
 (function(){function bead(){document.querySelectorAll('#app .mapc svg').forEach(svg=>{if(svg.querySelector('#pdsh'))return;if(!svg.querySelector('.pdot'))return;const d=svg.querySelector('defs')||svg.insertBefore(document.createElementNS('http://www.w3.org/2000/svg','defs'),svg.firstChild);d.insertAdjacentHTML('beforeend','<radialGradient id="pdsh" cx=".34" cy=".28" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>');svg.querySelectorAll('.pdot').forEach(c=>{const h=c.cloneNode();h.removeAttribute('class');h.setAttribute('fill','url(#pdsh)');h.removeAttribute('stroke');h.setAttribute('pointer-events','none');h.innerHTML='';c.after(h)})})}
 const _r=render;render=function(){const r=_r.apply(this,arguments);try{bead()}catch(e){}return r}})();
 </script>
+<script>
+(function(){
+const chev=o=>`<svg viewBox="0 0 24 24" class="${o?'up':''}" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+window.resTog=k=>{const st=ui.resO;const open=Object.keys(st).filter(x=>st[x]);
+ if(!st[k]){Object.keys(st).forEach(x=>st[x]=x==k)} // open this one only
+ else if(open.length>1){Object.keys(st).forEach(x=>st[x]=x==k)} // focus this one
+ else st[k]=false; // last open one: hide all
+ render()};
+function resSec(){const m=document.querySelector('main');if(!m)return;const st0=m.scrollTop;const hs=[...m.children].filter(e=>e.tagName=='H2'&&e.nextElementSibling&&e.nextElementSibling.matches('.card.rl'));
+ if(!ui.resO||Object.keys(ui.resO).length!=hs.length){ui.resO={};hs.forEach(h=>ui.resO[h.textContent.trim()]=true)}
+ hs.forEach(h=>{const t=h.textContent.trim(),card=h.nextElementSibling,o=ui.resO[t],k=t.replace(/'/g,"\\'");const sec=document.createElement('section');sec.className='cksec patsec ressec';
+  sec.innerHTML=`<button class="ckhd" aria-expanded="${o}" onclick="resTog('${k}')"><span class="h5lab">${t}</span><span class="ckhd-r">${o?'Hide':'Show'}${chev(o)}</span></button>`;
+  h.before(sec);h.remove();sec.append(card);
+  if(!o){card.hidden=true;const sum=(card.querySelector('p')||{}).textContent||'Show';const c=document.createElement('div');c.className='card patsum';c.style.cssText='padding:0;margin:0';c.innerHTML=`<button class="accsum" onclick="resTog('${k}')"><span>${sum}</span><span aria-hidden="true">›</span></button>`;sec.append(c)}});m.scrollTop=st0}
+const _r=render;render=function(){if(S.view=='resources'&&ui.resLast!='resources')ui.resO=null;ui.resLast=S.view;const r=_r.apply(this,arguments);if(S.view=='resources')try{resSec()}catch(e){console.log(e)}return r};
+})();
+</script>
 </body></html>
