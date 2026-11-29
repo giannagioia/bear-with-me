@@ -1958,7 +1958,7 @@ window.resTog=k=>{const st=ui.resO;const open=Object.keys(st).filter(x=>st[x]);
  else st[k]=false; // last open one: hide all
  render()};
 function resSec(){const m=document.querySelector('main');if(!m)return;const st0=m.scrollTop;const hs=[...m.children].filter(e=>e.tagName=='H2'&&e.nextElementSibling&&e.nextElementSibling.matches('.card.rl'));
- if(!ui.resO||Object.keys(ui.resO).length!=hs.length){const g=ui.resEntry;ui.resO={};hs.forEach((h,i)=>ui.resO[h.textContent.trim()]=g==null?true:g==='all'?false:i==g)}
+ if(!ui.resO||Object.keys(ui.resO).length!=hs.length){const g=ui.resEntry;ui.resO={};hs.forEach((h,i)=>ui.resO[h.textContent.trim()]=g==null||g==='all'?true:i==g)}
  hs.forEach(h=>{const t=h.textContent.trim(),card=h.nextElementSibling,o=ui.resO[t],k=t.replace(/'/g,"\\'");const sec=document.createElement('section');sec.className='cksec patsec ressec';if(h.id){sec.id=h.id;h.removeAttribute('id')}
   sec.innerHTML=`<button class="ckhd" aria-expanded="${o}" onclick="resTog('${k}')"><span class="h5lab">${t}</span><span class="ckhd-r">${o?'Hide':'Show'}${chev(o)}</span></button>`;
   h.before(sec);h.remove();sec.append(card);
