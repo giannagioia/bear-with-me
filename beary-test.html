@@ -392,8 +392,8 @@ nav button.on{border-color:var(--accent)!important}
 
 .medleg{display:flex;flex-wrap:wrap;gap:8px 16px;margin:16px 0 8px;font-size:14px;color:#fff}
 .medleg span{display:inline-flex;align-items:center;gap:8px}
-.wmap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px 0}
-.wmap span{line-height:1.2;padding:4px 8px;border-radius:999px;font-weight:600}
+.wmap{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:center;padding:8px 0}.wmap.laid{display:block;position:relative;padding:0;margin:6px 0}.wmap.laid span{position:absolute;white-space:nowrap}
+.wmap span{line-height:1;font-weight:700;letter-spacing:-.01em}
 .dmmood{display:flex;flex-direction:column;gap:8px}
 .dme{display:flex;align-items:center;gap:16px;padding:8px 16px 8px 8px;border-radius:16px;background:#ffffff12}
 .dmf{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
@@ -1496,10 +1496,12 @@ const rng=()=>ui.rng||7;
 const dashDef=()=>{const d=ui.dash||(ui.dash={on:{mood:1,energy:1,sleep:1}});d.view='heat';d.range=rng();return d};
 const dashTog=k=>{const d=dashDef();d.on[k]=!d.on[k];render()},dashRange=n=>{ui.rng=n;render()},dashView=v=>{dashDef().view=v;render()};
 function wordMap(n){const ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),W={},col={},STOP=new Set('the and that this with have just from what when they them then than been were was are for but not you your feel feeling felt today really very much some more like into about after before still also over had has its it\'s i\'m dont don\'t didnt didn\'t got get our out all can could would should will one two lot bit day days'.split(' '));
- ds.forEach(d=>((S.checks[d]||{}).entries||[]).forEach(e=>{const o=vaOf(e,d),mw=(e.w||e.words||'').trim();if(mw){const k=mw.toLowerCase();W[k]=(W[k]||0)+2;if(o)col[k]=qInfo(qOf(o.v,o.a))[2]}(e.note||'').toLowerCase().replace(/[^a-z\s']/g,' ').split(/\s+/).filter(w=>w.length>3&&!STOP.has(w)).forEach(w=>{W[w]=(W[w]||0)+1})}));
+ ds.forEach(d=>((S.checks[d]||{}).entries||[]).forEach(e=>{const o=vaOf(e,d),mw=(e.w||e.words||'').trim();if(mw){const k=mw.toLowerCase();W[k]=(W[k]||0)+2;if(o)col[k]=qInfo(qOf(o.v,o.a))[2]}noteWords(e.note).filter(w=>w.length>3&&!STOP.has(w)).forEach(w=>{W[w]=(W[w]||0)+1})}));
  const L=Object.entries(W).sort((a,b)=>b[1]-a[1]).slice(0,24);if(!L.length)return `<h2 data-cat="mood">Word map</h2><div class="card" data-cat="mood"><p class="mu" style="margin:0">Words from your check-ins and notes will show up here.</p></div>`;
- const mx=L[0][1],mn=L[L.length-1][1],sz=c=>Math.round(14+(mx==mn?.5:(c-mn)/(mx-mn))*18);const sh=L.slice().sort((a,b)=>a[0].localeCompare(b[0]));
- return `<h2 data-cat="mood">Word map</h2><div class="card" data-cat="mood"><div class="wmap" role="list" aria-label="Words used most in the last ${n} days">${sh.map(([w,c])=>`<span role="listitem" style="font-size:${sz(c)}px;${col[w]?`color:#fff;background:${col[w]}38;border:1px solid ${col[w]}`:'color:#fff'}" title="${esc(w)}: ${c==1?'once':c+' times'}">${esc(w)}</span>`).join('')}</div><p class="mu" style="margin:8px 0 0;font-size:14px">Bigger = more often.</p></div>`}
+ const PAL=['#cbb8f5','#9fd0ff','#8fe3c4','#ffd27a','#ffb3a1','#f4a6d7','#b4c7ff','#d9ef8f'];
+ const pill=([w,c],i)=>`<span role="listitem" data-c="${c}" style="color:${col[w]||PAL[i%PAL.length]}" title="${esc(w)}: ${c==1?'once':c+' times'}">${esc(w)}</span>`;
+ // words go out most-used first; cloudLayout() sizes them and packs them around the centre, biggest in the middle
+ return `<h2 data-cat="mood">Word map</h2><div class="card" data-cat="mood"><div class="wmap" role="list" aria-label="Words used most in the last ${n} days">${L.map(pill).join('')}</div></div>`}
 function dashHTML(){const D=dashDef(),n=D.range,ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),vals=ds.map(dayVals),sel=DS.filter(x=>D.on[x[0]]),W=340,H=150,px=8;
  const xl=i=>n==1?W/2:px+i*(W-2*px)/(n-1);const lab=[0,Math.floor((n-1)/2),n-1].filter((x,i,a)=>a.indexOf(x)==i).map(i=>`<text x="${xl(i)}" y="${H+4}" fill="#fff" font-size="10" text-anchor="${i==0?'start':i==n-1?'end':'middle'}">${fd(ds[i])}</text>`).join('');
  let chart='';
@@ -1891,6 +1893,31 @@ function saveSum(){if(!S.sums.includes(ui.draft)){ui.draft.saved=today();S.sums.
 async function copyIt(){const t=ui.copyText();try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}ui.modal=null;render();toast('Copied. Paste it where you choose.')}
 
 // ===== Render =====
+// Word map as a real cloud: the most-used word in the centre, then rings of smaller words around it.
+// Rows nearer the middle are wider (diamond shape), and inside each row the bigger words sit nearer the centre.
+// Classic word cloud: the most-used word in the middle, every other word packed as close to it as it fits,
+// spiralling outward, so word size falls off from the centre. Sizes scale to the card's width.
+// Note words for the word map. A title stays attached to the name after it, capitalised ("Dr. Rivera").
+function noteWords(t){const tk=(t||'').split(/\s+/).filter(Boolean),out=[];
+ for(let i=0;i<tk.length;i++){const w=tk[i].replace(/[^A-Za-z']/g,'');if(!w)continue;const ti=w.toLowerCase().match(/^(dr|mr|mrs|ms|doctor)$/);
+  if(ti&&tk[i+1]){const n=tk[i+1].replace(/[^A-Za-z'-]/g,'');if(n){const T={dr:'Dr.',doctor:'Dr.',mr:'Mr.',mrs:'Mrs.',ms:'Ms.'}[ti[1]];out.push(T+' '+n[0].toUpperCase()+n.slice(1).toLowerCase());i++;continue}}
+  out.push(w.toLowerCase())}return out}
+function cloudLayout(m){const sp=[...m.querySelectorAll('span')];if(!sp.length)return;m.classList.remove('laid');m.style.height='';
+ const W=m.clientWidth;if(!W)return;const cs=sp.map(e=>+e.dataset.c||1),mx=Math.max(...cs),mn=Math.min(...cs);
+ const tryFit=k=>{const big=Math.min(64,W*.17)*k,small=Math.max(12,big*.26);
+  sp.forEach((e,i)=>{const f=mx==mn?(big+small)/2:small+(big-small)*Math.pow((cs[i]-mn)/(mx-mn),.75);e.style.fontSize=f.toFixed(1)+'px';e.style.left=e.style.top=''});
+  m.classList.add('laid');const box=sp.map(e=>[e.offsetWidth+8,e.offsetHeight+2]),pl=[];
+  const hit=(x,y,w,h)=>pl.some(p=>x<p.x+p.w&&x+w>p.x&&y<p.y+p.h&&y+h>p.y);
+  box.forEach(([w,h],i)=>{let t=0,x,y;for(;t<600;t+=.12){const r=2.2*t;x=r*Math.cos(t)*1.7-w/2;y=r*Math.sin(t)-h/2;if(!hit(x,y,w,h))break}pl.push({x,y,w,h})});
+  const x0=Math.min(...pl.map(p=>p.x)),x1=Math.max(...pl.map(p=>p.x+p.w)),y0=Math.min(...pl.map(p=>p.y)),y1=Math.max(...pl.map(p=>p.y+p.h));
+  return{pl,x0,x1,y0,y1}};
+ let k=1,L=tryFit(k);for(let g=0;g<8&&L.x1-L.x0>W;g++){k*=W/(L.x1-L.x0)*.97;L=tryFit(k)}
+ const cx=(L.x0+L.x1)/2,ox=W/2-cx;   // keep the biggest word on the card's centre line where possible
+ const sh=Math.max(-L.x0-ox,0)-Math.max(L.x1+ox-W,0);
+ sp.forEach((e,i)=>{const p=L.pl[i];e.style.left=(p.x+ox+sh+3).toFixed(1)+'px';e.style.top=(p.y-L.y0).toFixed(1)+'px'});m.style.height=(L.y1-L.y0).toFixed(0)+'px'}
+function cloudAll(){document.querySelectorAll('.wmap').forEach(m=>{if(!m.classList.contains('laid')||m.dataset.w!=m.clientWidth){cloudLayout(m);m.dataset.w=m.clientWidth}})}
+new MutationObserver(()=>requestAnimationFrame(cloudAll)).observe(document.documentElement,{childList:true,subtree:true});
+addEventListener('resize',()=>{document.querySelectorAll('.wmap').forEach(m=>m.dataset.w='');cloudAll()});
 function render(){const v=S.view;$('#app').dataset.v=v;if(v!='home'){ui.medKeep=0;ui.sleepKeep=0}if(v=='patterns'&&ui.ptab!='sum'&&ui.tour==null)award('patterns');const pm=$('main'),pt=pm&&ui.lv==v?pm.scrollTop:0;ui.lv=v;const full=v=='home',tab={home:'home',resources:'home',checkin:'checkin',chat:'chat',patterns:'patterns',sums:'patterns',sumsetup:'patterns',sumview:'patterns',prep:'patterns',journey:'home',settings:'home'}[v]||'';
  const tabs=[['home','Home'],['checkin','Check-in'],['chat','Beary'],['patterns','Patterns']];
  $('#app').innerHTML=(v=='chat'?'<div style="flex:1;display:flex;flex-direction:column;min-height:0">':'')+V[v]()+(v=='chat'?'</div>':'')+`<nav aria-label="Main">${tabs.map(t=>`<button class="${tab==t[0]?'on':''}" ${tab==t[0]?'aria-current="page"':''} onclick="${t[0]=='chat'?'openChat()':`ui.stack=[];go('${t[0]}',false)`}"><svg viewBox="0 0 24 24">${ICON[t[0]=='patterns'?'pat':t[0]]}</svg>${t[1]}</button>`).join('')}</nav>`+modal()+(ui.tour!=null?tourHTML():'')+(ui.splash?splashHTML():'');
