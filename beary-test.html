@@ -1241,11 +1241,11 @@ function seed(){const checks={},sleep={};
  [[['11:00','low','low','']],'taken',7],
  [[['12:00','low','drained','Hard to get going.']],'taken',7],
  [[['09:00','low','low','Overwhelmed with school and work.']],'taken',6],
- [[['13:00','good','steady','Good day. Got things done.']],'',7.5],
- [[['09:30','low','low','']],'taken',7],
+ [[['13:00','okay','steady','Got a few things done.']],'taken',7.5],
+ [[['09:30','okay','steady','']],'taken',7],
  [[['08:00','low','low','Did not sleep much again. Should I mention this to Dr. Rivera?']],'skipped',5],
- [[['16:00','irr','steady','Busy day, felt on edge.'],['21:00','okay','steady','']],'taken',6],
- [[['12:00','low','drained','']],'taken',7],
+ [[['16:00','irr','steady','Busy day, felt on edge.'],['21:00','low','low','']],'taken',6],
+ [[['12:00','low','drained','Missed my dose again.']],'skipped',6.5],
  [[],'',0]];
  const D1=[
  [[['09:00','okay','steady','Slept well, felt ready for the day.']],'taken',8],
@@ -1257,7 +1257,7 @@ function seed(){const checks={},sleep={};
  [[['14:00','low','low','Rough afternoon, tired.']],'taken',5.5],
  [[['09:00','okay','steady','Back on track.']],'taken',8],
  [[['13:00','good','high','Great workout.']],'taken',8.5],
- [[['10:00','okay','steady','']],'taken',7],
+ [[['10:00','low','low','Could not sleep, flat today.']],'taken',5],
  [[['09:30','low','low','Up late, dragging today.']],'taken',5],
  [[['16:00','okay','steady','']],'taken',7],
  [[['09:00','okay','steady','Felt rested and calm.']],'taken',8],
@@ -1462,12 +1462,12 @@ function prepSuggest(){const ds=[...Array(14)].map((_,i)=>iso(ago(13-i))),O=[],h
 function connInsight(n){const ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),V=ds.map(d=>({...dayVals(d),es:((S.checks[d]||{}).entries||[])})),pl=(k,w)=>k+' '+w+(k==1?'':'s');
  const goodM=v=>v.mood&&v.mood.v>=.6,lowM=v=>v.mood&&v.mood.v<.5,irrM=v=>v.es.some(e=>e.mood=='irr'),hiE=v=>v.energy&&v.energy.v>=.6,loE=v=>v.energy&&v.energy.v<.45;
  const hasM=v=>!!v.mood,hasE=v=>!!v.energy,C=[];
- const test=(inA,inB,out,has,mk)=>{const A=V.filter(v=>inA(v)&&has(v)),B=V.filter(v=>inB(v)&&has(v));if(A.length<2||B.length<2)return;
-  const a=A.filter(out).length,b=B.filter(out).length,ra=a/A.length,rb=b/B.length;if(ra-rb<.3||ra<.5)return;C.push({sc:(ra-rb)*Math.min(A.length,B.length),...mk(a,A.length,b,B.length)})};
+ const test=(inA,inB,out,has,mk,w)=>{const A=V.filter(v=>inA(v)&&has(v)),B=V.filter(v=>inB(v)&&has(v));if(A.length<2||B.length<2)return;
+  const a=A.filter(out).length,b=B.filter(out).length,ra=a/A.length,rb=b/B.length;if(ra-rb<.3||ra<.5)return;C.push({sc:(ra-rb)*Math.min(A.length,B.length)*(w||1),...mk(a,A.length,b,B.length)})};
  const allMeds=v=>v.meds&&v.meds.v==1,missMeds=v=>v.meds&&v.meds.v<1,hrs=v=>v.sleep?v.sleep.v*12:null;
  const short=v=>hrs(v)!=null&&hrs(v)<6,ok=v=>hrs(v)!=null&&hrs(v)>=7&&hrs(v)<9,long=v=>hrs(v)!=null&&hrs(v)>=9,notShort=v=>hrs(v)!=null&&hrs(v)>=6;
  const fd3=v=>v.food&&v.food.v*4>=3,fdL=v=>v.food&&v.food.v*4<3,exY=v=>!!v.ex,exN=v=>!v.ex;
- test(missMeds,allMeds,lowM,hasM,(a,na,b,nb)=>({t:'On days you missed a dose of your medication, you often felt low or irritable',x:`Low or irritable on ${a} of the ${pl(na,'day')} with a missed dose, compared with ${b} of ${nb} days when you took every dose.`}));
+ test(missMeds,allMeds,lowM,hasM,(a,na,b,nb)=>({t:'On days you missed a dose of your medication, you often felt low or irritable',x:`Low or irritable on ${a} of the ${pl(na,'day')} with a missed dose, compared with ${b} of ${nb} days when you took every dose.`}),2);
  test(short,notShort,irrM,hasM,(a,na,b,nb)=>({t:'When you slept fewer than 6 hours, you often felt irritable',x:`Irritable on ${a} of the ${pl(na,'day')} after under 6 hours of sleep, compared with ${b} of ${nb} days after more sleep.`}));
  test(short,notShort,hiE,hasE,(a,na,b,nb)=>({t:'When you slept fewer than 6 hours, your energy often ran high',x:`High energy on ${a} of the ${pl(na,'day')} after under 6 hours of sleep, compared with ${b} of ${nb} days after more sleep. Needing less sleep with more energy can be an early sign of a high episode.`}));
  test(short,notShort,lowM,hasM,(a,na,b,nb)=>({t:'When you slept fewer than 6 hours, you often felt low or irritable',x:`Low or irritable on ${a} of the ${pl(na,'day')} after under 6 hours of sleep, compared with ${b} of ${nb} days after more sleep.`}));
@@ -1478,7 +1478,7 @@ function connInsight(n){const ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),V=ds.
  C.sort((p,q)=>q.sc-p.sc);return C[0]||null}
 function weekInsight(rnd,pat){const ds=[...Array(7)].map((_,i)=>iso(ago(6-i))),C=[],pl=(n,w)=>n+' '+w+(n==1?'':'s'),dl=a=>a.map(fd).join(', ');
  const sl=ds.filter(d=>S.sleep[d]),sh=sl.filter(d=>S.sleep[d].h<6);
- {const ov=ds.filter(d=>S.sleep[d]&&S.sleep[d].h<6&&((S.checks[d]||{}).entries||[]).some(e=>e.energy=='high'||e.energy=='vhigh'));if(ov.length>=2)C.push({sc:3,t:'Less sleep with high energy, on '+ov.length+' days',x:'Sleeping less while feeling full of energy is one of the early signs many people with bipolar disorder describe before a high (manic or hypomanic) episode. It does not mean one is starting, and there can be many other reasons. If you also notice racing thoughts, talking more, feeling more irritable or spending more than usual, it may help to mention it to your care team.',d:dl(ov),hl:ov,viz:'sleep',f:d=>S.sleep[d]?Math.min(1,S.sleep[d].h/12):null})}
+ {const ov=ds.filter(d=>S.sleep[d]&&S.sleep[d].h<6&&((S.checks[d]||{}).entries||[]).some(e=>e.energy=='high'||e.energy=='vhigh'));if(ov.length>=2)C.push({sc:3,t:'On '+ov.length+' days you slept fewer than 6 hours but still had high energy',x:'Sleeping less while feeling full of energy is one of the early signs many people with bipolar disorder describe before a high (manic or hypomanic) episode. It does not mean one is starting, and there can be many other reasons. If you also notice racing thoughts, talking more, feeling more irritable or spending more than usual, it may help to mention it to your care team.',d:dl(ov),hl:ov,viz:'sleep',f:d=>S.sleep[d]?Math.min(1,S.sleep[d].h/12):null})}
  if(sl.length>=3&&sh.length>=2)C.push({sc:sh.length/7*1.2,t:'Short sleep on '+sh.length+' nights',x:'You recorded '+pl(sl.length,'night')+' of sleep this week, and '+sh.length+' of them were under 6 hours.',d:dl(sh),hl:sh,viz:'sleep',f:d=>S.sleep[d]?Math.min(1,S.sleep[d].h/12):null});
  {const d14=[...Array(14)].map((_,i)=>iso(ago(13-i))),lw=e=>e.mood=='low'||e.mood=='irr',has=d=>((S.checks[d]||{}).entries||[]).length>0,sd=d14.filter(d=>S.sleep[d]&&has(d)),sh2=sd.filter(d=>S.sleep[d].h<6),ot=sd.filter(d=>S.sleep[d].h>=6),bad=x=>x.filter(d=>S.checks[d].entries.some(lw));
   if(sh2.length>=2&&ot.length>=2&&bad(sh2).length>=2)C.push({sc:2,n:14,t:'When you slept fewer than 6 hours, you often felt low or irritable',x:'After the '+sh2.length+' nights under 6 hours, you picked Low or Irritable on '+bad(sh2).length+' of those days. After nights of 6 hours or more, it was '+bad(ot).length+' of '+ot.length+' days.',d:dl(sh2),hl:bad(sh2),viz:'sleep',f:d=>S.sleep[d]?Math.min(1,S.sleep[d].h/12):null})}
@@ -1495,7 +1495,7 @@ function weekInsight(rnd,pat){const ds=[...Array(7)].map((_,i)=>iso(ago(6-i))),C
   const sk=d14.filter(d=>dosesOf(S.checks[d]).some(o=>!o.done)&&has(d)),ok=d14.filter(d=>dosesOf(S.checks[d]).length&&dosesOf(S.checks[d]).every(o=>o.done)&&has(d)),sb=sk.filter(d=>S.checks[d].entries.some(lw)),ob=ok.filter(d=>S.checks[d].entries.some(lw));
   if(sk.length>=2&&ok.length>=3&&sb.length>=2&&sb.length/sk.length>ob.length/ok.length+.3)C.push({sc:2.2,n:14,t:'On days you missed a dose of your medication, you often felt low or irritable',x:'On the '+sk.length+' days with a skipped dose, you picked Low or Irritable on '+sb.length+'. On days every dose was taken, it was '+ob.length+' of '+ok.length+'.',d:'',hl:sk,viz:'meds',f:d=>{const v=dayVals(d).meds;return v?v.v:null}})}
  if(pat){const P=C.filter(c=>c.sc>=2||/^(Most|Almost|More of)/.test(c.t));if(!P.length)return null;C.length=0;C.push(...P)}
- if(C.length){C.sort((a,b)=>b.sc-a.sc);if(rnd&&MODE=='alex'){const pool=C.filter(c=>c.sc>=C[0].sc*.45).slice(0,3);return pool[Math.floor((ui.insR||(ui.insR=Math.random()))*pool.length)]}return C[0]}
+ if(C.length){C.sort((a,b)=>b.sc-a.sc);return C[0]}
  const ci=ds.filter(d=>((S.checks[d]||{}).entries||[]).length);
  return ci.length?{t:'You checked in on '+ci.length+' of the last 7 days',x:'Keep going at your own pace. More entries make the patterns clearer.',d:dl(ci),hl:ci}:null}
 function reviewCal(){const t0=new Date(today()+'T12:00'),st=new Date(t0);st.setDate(st.getDate()-t0.getDay()-28);const cells=[];for(let i=0;i<35;i++){const x=new Date(st);x.setDate(st.getDate()+i);cells.push(iso(x))}
