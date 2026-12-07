@@ -1501,7 +1501,7 @@ function wordMap(n){const ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),W={},col=
  const PAL=['#cbb8f5','#9fd0ff','#8fe3c4','#ffd27a','#ffb3a1','#f4a6d7','#b4c7ff','#d9ef8f'];
  const pill=([w,c],i)=>`<span role="listitem" data-c="${c}" style="color:${col[w]||PAL[i%PAL.length]}" title="${esc(w)}: ${c==1?'once':c+' times'}">${esc(w)}</span>`;
  // words go out most-used first; cloudLayout() sizes them and packs them around the centre, biggest in the middle
- return `<h2 data-cat="mood">Word map</h2><div class="card" data-cat="mood"><div class="wmap" role="list" aria-label="Words used most in the last ${n} days">${L.map(pill).join('')}</div><p class="mu" style="margin:8px 0 0;font-size:14px">Bigger = more often.</p></div>`}
+ return `<h2 data-cat="mood">Word map</h2><div class="card" data-cat="mood"><div class="wmap" role="list" aria-label="Words used most in the last ${n} days">${L.map(pill).join('')}</div></div>`}
 function dashHTML(){const D=dashDef(),n=D.range,ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),vals=ds.map(dayVals),sel=DS.filter(x=>D.on[x[0]]),W=340,H=150,px=8;
  const xl=i=>n==1?W/2:px+i*(W-2*px)/(n-1);const lab=[0,Math.floor((n-1)/2),n-1].filter((x,i,a)=>a.indexOf(x)==i).map(i=>`<text x="${xl(i)}" y="${H+4}" fill="#fff" font-size="10" text-anchor="${i==0?'start':i==n-1?'end':'middle'}">${fd(ds[i])}</text>`).join('');
  let chart='';
@@ -1897,8 +1897,11 @@ async function copyIt(){const t=ui.copyText();try{await navigator.clipboard.writ
 // Rows nearer the middle are wider (diamond shape), and inside each row the bigger words sit nearer the centre.
 // Classic word cloud: the most-used word in the middle, every other word packed as close to it as it fits,
 // spiralling outward, so word size falls off from the centre. Sizes scale to the card's width.
-function noteWords(t){const tk=(t||'').split(/\s+/).filter(Boolean),out=[];tk.forEach((raw,i)=>{const w=raw.replace(/[^A-Za-z']/g,''),prev=tk[i-1]||'';if(!w)return;
-  if(/^(dr|mr|mrs|ms|doctor)\.?$/i.test(prev))return;if(/^[A-Z]/.test(w)&&i>0&&!/[.!?]$/.test(prev))return;out.push(w.toLowerCase())});return out}
+// Note words for the word map. A title stays attached to the name after it, capitalised ("Dr. Rivera").
+function noteWords(t){const tk=(t||'').split(/\s+/).filter(Boolean),out=[];
+ for(let i=0;i<tk.length;i++){const w=tk[i].replace(/[^A-Za-z']/g,'');if(!w)continue;const ti=w.toLowerCase().match(/^(dr|mr|mrs|ms|doctor)$/);
+  if(ti&&tk[i+1]){const n=tk[i+1].replace(/[^A-Za-z'-]/g,'');if(n){const T={dr:'Dr.',doctor:'Dr.',mr:'Mr.',mrs:'Mrs.',ms:'Ms.'}[ti[1]];out.push(T+' '+n[0].toUpperCase()+n.slice(1).toLowerCase());i++;continue}}
+  out.push(w.toLowerCase())}return out}
 function cloudLayout(m){const sp=[...m.querySelectorAll('span')];if(!sp.length)return;m.classList.remove('laid');m.style.height='';
  const W=m.clientWidth;if(!W)return;const cs=sp.map(e=>+e.dataset.c||1),mx=Math.max(...cs),mn=Math.min(...cs);
  const tryFit=k=>{const big=Math.min(64,W*.17)*k,small=Math.max(12,big*.26);
