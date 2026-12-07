@@ -1251,14 +1251,14 @@ function seed(){const checks={},sleep={};
  [[['09:00','okay','steady','Slept well, felt ready for the day.']],'taken',8],
  [[['12:00','okay','steady','']],'taken',7.5],
  [[['10:00','good','high','Productive morning.']],'taken',8],
- [[['09:00','okay','steady','']],'taken',7],
+ [[['09:00','low','low','Short night, felt flat.']],'taken',5.5],
  [[['18:00','good','steady','Dinner with family.']],'taken',8],
  [[['11:00','okay','steady','']],'taken',7.5],
- [[['14:00','low','low','Rough afternoon, tired.']],'taken',6],
+ [[['14:00','low','low','Rough afternoon, tired.']],'taken',5.5],
  [[['09:00','okay','steady','Back on track.']],'taken',8],
  [[['13:00','good','high','Great workout.']],'taken',8.5],
  [[['10:00','okay','steady','']],'taken',7],
- [[['09:30','okay','steady','']],'taken',7.5],
+ [[['09:30','low','low','Up late, dragging today.']],'taken',5],
  [[['16:00','okay','steady','']],'taken',7],
  [[['09:00','okay','steady','Felt rested and calm.']],'taken',8],
  [[],'',0]];
@@ -1450,31 +1450,32 @@ function prepSuggest(){const ds=[...Array(14)].map((_,i)=>iso(ago(13-i))),O=[],h
  if(lw>=2)O.push({t:'Days I felt low or irritable ('+lw+' in the last 2 weeks)',s:'From your entries'});
  if(miss>=1)O.push({t:'Medication doses I missed or skipped, or questions about my medication',s:'From your entries'});
  O.push({t:'How I have been feeling lately',s:'Suggested'},{t:'Changes in my sleep or daily routine',s:'Suggested'},{t:'Anything that has felt hard or stressful',s:'Suggested'});return O}
-// Key insight on the mood map: a connection between two things someone tracks (medication, sleep, food,
-// exercise) and how they felt (mood or energy) over the chosen days. Needs at least 2 days on each side and a
-// clear difference; otherwise the map falls back to where most check-ins landed.
-function connInsight(n){const ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),V=ds.map(dayVals),pl=(k,w)=>k+' '+w+(k==1?'':'s');
- const goodM=v=>v.mood&&v.mood.v>=.6,lowM=v=>v.mood&&v.mood.v<.5,hiE=v=>v.energy&&v.energy.v>=.6,loE=v=>v.energy&&v.energy.v<.45;
- const C=[];const test=(inA,inB,out,has,mk)=>{const A=V.filter(v=>inA(v)&&has(v)),B=V.filter(v=>inB(v)&&has(v));if(A.length<2||B.length<2)return;
-  const a=A.filter(out).length,b=B.filter(out).length,d=a/A.length-b/B.length;if(Math.abs(d)<.3||Math.max(a/A.length,b/B.length)<.5)return;C.push({sc:Math.abs(d)*Math.min(A.length,B.length),...mk(a,A.length,b,B.length,d>0)})};
- const hasM=v=>!!v.mood,hasE=v=>!!v.energy,allMeds=v=>v.meds&&v.meds.v==1,missMeds=v=>v.meds&&v.meds.v<1;
- test(allMeds,missMeds,goodM,hasM,(a,na,b,nb,up)=>up?{t:'On days you took all your doses, you felt good or okay more often',x:`Good or okay on ${a} of ${pl(na,'day')} with every dose, and ${b} of ${nb} when a dose was missed.`}:{t:'On days a dose was missed, you felt good or okay more often',x:`Good or okay on ${b} of ${nb} missed-dose days, and ${a} of ${na} with every dose.`});
- test(missMeds,allMeds,lowM,hasM,(a,na,b,nb,up)=>up?{t:'On days a dose was missed, you felt low or irritable more often',x:`Low or irritable on ${a} of ${pl(na,'day')} with a missed dose, and ${b} of ${nb} with every dose taken.`}:null);
- test(allMeds,missMeds,hiE,hasE,(a,na,b,nb,up)=>up?{t:'On days you took all your doses, you often had more energy',x:`Higher energy on ${a} of ${pl(na,'day')} with every dose, and ${b} of ${nb} when a dose was missed.`}:null);
- const sl7=v=>v.sleep&&v.sleep.v*12>=7,sl6=v=>v.sleep&&v.sleep.v*12<6.5;
- test(sl7,sl6,goodM,hasM,(a,na,b,nb,up)=>up?{t:'After 7 or more hours of sleep, you felt good or okay more often',x:`Good or okay on ${a} of ${pl(na,'day')} after 7+ hours, and ${b} of ${nb} after shorter nights.`}:null);
- test(sl6,sl7,hiE,hasE,(a,na,b,nb,up)=>up?{t:'After short nights, your energy ran high more often',x:`High energy on ${a} of ${pl(na,'day')} after under 6.5 hours, and ${b} of ${nb} after 7+ hours. Worth keeping an eye on.`}:{t:'After 7 or more hours of sleep, you had more energy',x:`High energy on ${b} of ${pl(nb,'day')} after 7+ hours, and ${a} of ${na} after shorter nights.`});
- test(sl6,sl7,loE,hasE,(a,na,b,nb,up)=>up?{t:'After short nights, you felt drained more often',x:`Low energy on ${a} of ${pl(na,'day')} after under 6.5 hours, and ${b} of ${nb} after 7+ hours.`}:null);
- const fd3=v=>v.food&&v.food.v*4>=3,fdL=v=>v.food&&v.food.v*4<3;
- test(fd3,fdL,goodM,hasM,(a,na,b,nb,up)=>up?{t:'On days you ate 3 or more meals, you felt good or okay more often',x:`Good or okay on ${a} of ${pl(na,'day')} with 3+ meals, and ${b} of ${nb} with fewer.`}:null);
- test(fd3,fdL,hiE,hasE,(a,na,b,nb,up)=>up?{t:'On days you ate 3 or more meals, you had more energy',x:`Higher energy on ${a} of ${pl(na,'day')} with 3+ meals, and ${b} of ${nb} with fewer.`}:null);
- const exY=v=>!!v.ex,exN=v=>!v.ex;
- test(exY,exN,goodM,hasM,(a,na,b,nb,up)=>up?{t:'On days you exercised, you felt good or okay more often',x:`Good or okay on ${a} of ${pl(na,'day')} with exercise, and ${b} of ${nb} without.`}:null);
- test(exY,exN,hiE,hasE,(a,na,b,nb,up)=>up?{t:'On days you exercised, you had more energy',x:`Higher energy on ${a} of ${pl(na,'day')} with exercise, and ${b} of ${nb} without.`}:null);
- const sl8=v=>v.sleep&&v.sleep.v*12>=8,slL=v=>v.sleep&&v.sleep.v*12<8;
- test(sl8,slL,hiE,hasE,(a,na,b,nb,up)=>up?{t:'After 8 or more hours of sleep, you had more energy',x:`Higher energy on ${a} of ${pl(na,'day')} after 8+ hours, and ${b} of ${nb} after less.`}:null);
- test(sl8,slL,goodM,hasM,(a,na,b,nb,up)=>up?{t:'After 8 or more hours of sleep, you felt good more often',x:`Good or okay on ${a} of ${pl(na,'day')} after 8+ hours, and ${b} of ${nb} after less.`}:null);
- const ok=C.filter(c=>c.t);ok.sort((p,q)=>q.sc-p.sc);return ok[0]||null}
+// Key insight on the mood map: a connection between something tracked and how someone felt, over the chosen
+// 7/14/30 days. Only pairings that bipolar research links to mood are checked:
+//  - missed medication doses -> low or irritable mood (non-adherence is tied to relapse; STEP-BD, Sajatovic et al.)
+//  - short sleep (under 6 h) -> high energy or irritability (reduced need for sleep and sleep loss are early signs of /
+//    triggers for hypomania and mania; Harvey 2008, Lewis et al. 2017; irritability is a common mania prodrome)
+//  - long sleep (9 h or more) -> low energy (hypersomnia in bipolar depression; Gruber et al. 2009)
+//  - regular meals and exercise -> steadier mood (social rhythm regularity; Frank et al., IPSRT)
+// Needs at least 2 days on each side, a clear difference, and at least half of the days to show the pattern;
+// otherwise the map falls back to where most check-ins landed.
+function connInsight(n){const ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),V=ds.map(d=>({...dayVals(d),es:((S.checks[d]||{}).entries||[])})),pl=(k,w)=>k+' '+w+(k==1?'':'s');
+ const goodM=v=>v.mood&&v.mood.v>=.6,lowM=v=>v.mood&&v.mood.v<.5,irrM=v=>v.es.some(e=>e.mood=='irr'),hiE=v=>v.energy&&v.energy.v>=.6,loE=v=>v.energy&&v.energy.v<.45;
+ const hasM=v=>!!v.mood,hasE=v=>!!v.energy,C=[];
+ const test=(inA,inB,out,has,mk)=>{const A=V.filter(v=>inA(v)&&has(v)),B=V.filter(v=>inB(v)&&has(v));if(A.length<2||B.length<2)return;
+  const a=A.filter(out).length,b=B.filter(out).length,ra=a/A.length,rb=b/B.length;if(ra-rb<.3||ra<.5)return;C.push({sc:(ra-rb)*Math.min(A.length,B.length),...mk(a,A.length,b,B.length)})};
+ const allMeds=v=>v.meds&&v.meds.v==1,missMeds=v=>v.meds&&v.meds.v<1,hrs=v=>v.sleep?v.sleep.v*12:null;
+ const short=v=>hrs(v)!=null&&hrs(v)<6,ok=v=>hrs(v)!=null&&hrs(v)>=7&&hrs(v)<9,long=v=>hrs(v)!=null&&hrs(v)>=9,notShort=v=>hrs(v)!=null&&hrs(v)>=6;
+ const fd3=v=>v.food&&v.food.v*4>=3,fdL=v=>v.food&&v.food.v*4<3,exY=v=>!!v.ex,exN=v=>!v.ex;
+ test(missMeds,allMeds,lowM,hasM,(a,na,b,nb)=>({t:'On days you missed a dose of your medication, you often felt low or irritable',x:`Low or irritable on ${a} of the ${pl(na,'day')} with a missed dose, compared with ${b} of ${nb} days when you took every dose.`}));
+ test(short,notShort,irrM,hasM,(a,na,b,nb)=>({t:'When you slept fewer than 6 hours, you often felt irritable',x:`Irritable on ${a} of the ${pl(na,'day')} after under 6 hours of sleep, compared with ${b} of ${nb} days after more sleep.`}));
+ test(short,notShort,hiE,hasE,(a,na,b,nb)=>({t:'When you slept fewer than 6 hours, your energy often ran high',x:`High energy on ${a} of the ${pl(na,'day')} after under 6 hours of sleep, compared with ${b} of ${nb} days after more sleep. Needing less sleep with more energy can be an early sign of a high episode.`}));
+ test(short,notShort,lowM,hasM,(a,na,b,nb)=>({t:'When you slept fewer than 6 hours, you often felt low or irritable',x:`Low or irritable on ${a} of the ${pl(na,'day')} after under 6 hours of sleep, compared with ${b} of ${nb} days after more sleep.`}));
+ test(ok,short,goodM,hasM,(a,na,b,nb)=>({t:'When you slept 7 to 9 hours, you often felt good or okay',x:`Good or okay on ${a} of the ${pl(na,'day')} after 7 to 9 hours of sleep, compared with ${b} of ${nb} days after under 6 hours.`}));
+ test(long,ok,loE,hasE,(a,na,b,nb)=>({t:'When you slept 9 hours or more, your energy often felt low',x:`Low energy on ${a} of the ${pl(na,'day')} after 9 or more hours of sleep, compared with ${b} of ${nb} days after 7 to 9 hours.`}));
+ test(fd3,fdL,goodM,hasM,(a,na,b,nb)=>({t:'On days you ate 3 regular meals, you often felt good or okay',x:`Good or okay on ${a} of the ${pl(na,'day')} with 3 or more meals, compared with ${b} of ${nb} days with fewer.`}));
+ test(exY,exN,goodM,hasM,(a,na,b,nb)=>({t:'On days you exercised, you often felt good or okay',x:`Good or okay on ${a} of the ${pl(na,'day')} with exercise, compared with ${b} of ${nb} days without.`}));
+ C.sort((p,q)=>q.sc-p.sc);return C[0]||null}
 function weekInsight(rnd,pat){const ds=[...Array(7)].map((_,i)=>iso(ago(6-i))),C=[],pl=(n,w)=>n+' '+w+(n==1?'':'s'),dl=a=>a.map(fd).join(', ');
  const sl=ds.filter(d=>S.sleep[d]),sh=sl.filter(d=>S.sleep[d].h<6);
  {const ov=ds.filter(d=>S.sleep[d]&&S.sleep[d].h<6&&((S.checks[d]||{}).entries||[]).some(e=>e.energy=='high'||e.energy=='vhigh'));if(ov.length>=2)C.push({sc:3,t:'Less sleep with high energy, on '+ov.length+' days',x:'Sleeping less while feeling full of energy is one of the early signs many people with bipolar disorder describe before a high (manic or hypomanic) episode. It does not mean one is starting, and there can be many other reasons. If you also notice racing thoughts, talking more, feeling more irritable or spending more than usual, it may help to mention it to your care team.',d:dl(ov),hl:ov,viz:'sleep',f:d=>S.sleep[d]?Math.min(1,S.sleep[d].h/12):null})}
