@@ -1907,7 +1907,7 @@ function cloudLayout(m){const pills=[...m.querySelectorAll('span')];if(!pills.le
  // split a row around its biggest word, filling the lighter side each time
  const split=r=>{const L=[],R=[];let lw=0,rw=0;r.it.slice(1).forEach(p=>{const w=wd.get(p)+G;if(rw<=lw){R.push(p);rw+=w}else{L.unshift(p);lw+=w}});return{L,R}};
  m.innerHTML='';m.classList.add('laid');
- rows.filter(r=>r.it.length).sort((a,b)=>a.o-b.o).forEach(r=>{const row=document.createElement('div');row.className='wrow';const{L,R}=split(r);[...L,r.it[0],...R].forEach(p=>row.appendChild(p));m.appendChild(row)})}
+ rows.filter(r=>r.it.length).sort((a,b)=>a.o-b.o).forEach(r=>{const row=document.createElement('div');row.className='wrow';const{L,R}=split(r);[...L,r.it[0],...R].forEach(p=>row.appendChild(p));if(r===c){const sw=a=>a.reduce((t,p)=>t+wd.get(p)+G,0),d=sw(R)-sw(L);if(Math.abs(d)>1){const sp=document.createElement('i');sp.setAttribute('aria-hidden','true');sp.style.cssText=`flex:none;width:${Math.abs(d)-G}px`;d>0?row.prepend(sp):row.append(sp)}}m.appendChild(row)})}
 function cloudAll(){document.querySelectorAll('.wmap').forEach(m=>{if(!m.classList.contains('laid')||m.dataset.w!=m.clientWidth){cloudLayout(m);m.dataset.w=m.clientWidth}})}
 new MutationObserver(()=>requestAnimationFrame(cloudAll)).observe(document.documentElement,{childList:true,subtree:true});
 addEventListener('resize',()=>{document.querySelectorAll('.wmap').forEach(m=>m.dataset.w='');cloudAll()});
