@@ -392,7 +392,7 @@ nav button.on{border-color:var(--accent)!important}
 
 .medleg{display:flex;flex-wrap:wrap;gap:8px 16px;margin:16px 0 8px;font-size:14px;color:#fff}
 .medleg span{display:inline-flex;align-items:center;gap:8px}
-.wmap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px 0}
+.wmap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px 0}.wmap.laid{flex-direction:column;flex-wrap:nowrap;gap:8px}.wmap .wrow{display:flex;gap:8px;align-items:center;justify-content:center}
 .wmap span{line-height:1.2;padding:4px 8px;border-radius:999px;font-weight:600}
 .dmmood{display:flex;flex-direction:column;gap:8px}
 .dme{display:flex;align-items:center;gap:16px;padding:8px 16px 8px 8px;border-radius:16px;background:#ffffff12}
@@ -1498,8 +1498,9 @@ const dashTog=k=>{const d=dashDef();d.on[k]=!d.on[k];render()},dashRange=n=>{ui.
 function wordMap(n){const ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),W={},col={},STOP=new Set('the and that this with have just from what when they them then than been were was are for but not you your feel feeling felt today really very much some more like into about after before still also over had has its it\'s i\'m dont don\'t didnt didn\'t got get our out all can could would should will one two lot bit day days'.split(' '));
  ds.forEach(d=>((S.checks[d]||{}).entries||[]).forEach(e=>{const o=vaOf(e,d),mw=(e.w||e.words||'').trim();if(mw){const k=mw.toLowerCase();W[k]=(W[k]||0)+2;if(o)col[k]=qInfo(qOf(o.v,o.a))[2]}(e.note||'').toLowerCase().replace(/[^a-z\s']/g,' ').split(/\s+/).filter(w=>w.length>3&&!STOP.has(w)).forEach(w=>{W[w]=(W[w]||0)+1})}));
  const L=Object.entries(W).sort((a,b)=>b[1]-a[1]).slice(0,24);if(!L.length)return `<h2 data-cat="mood">Word map</h2><div class="card" data-cat="mood"><p class="mu" style="margin:0">Words from your check-ins and notes will show up here.</p></div>`;
- const mx=L[0][1],mn=L[L.length-1][1],sz=c=>Math.round(14+(mx==mn?.5:(c-mn)/(mx-mn))*18);const sh=L.slice().sort((a,b)=>a[0].localeCompare(b[0]));
- return `<h2 data-cat="mood">Word map</h2><div class="card" data-cat="mood"><div class="wmap" role="list" aria-label="Words used most in the last ${n} days">${sh.map(([w,c])=>`<span role="listitem" style="font-size:${sz(c)}px;${col[w]?`color:#fff;background:${col[w]}38;border:1px solid ${col[w]}`:'color:#fff'}" title="${esc(w)}: ${c==1?'once':c+' times'}">${esc(w)}</span>`).join('')}</div><p class="mu" style="margin:8px 0 0;font-size:14px">Bigger = more often.</p></div>`}
+ const mx=L[0][1],mn=L[L.length-1][1],sz=c=>Math.round(14+(mx==mn?.5:(c-mn)/(mx-mn))*18);const pill=([w,c])=>`<span role="listitem" style="font-size:${sz(c)}px;${col[w]?`color:#fff;background:${col[w]}38;border:1px solid ${col[w]}`:'color:#fff'}" title="${esc(w)}: ${c==1?'once':c+' times'}">${esc(w)}</span>`;
+ // words go out most-used first; cloudLayout() then arranges them biggest in the middle, smaller toward the edges
+ return `<h2 data-cat="mood">Word map</h2><div class="card" data-cat="mood"><div class="wmap" role="list" aria-label="Words used most in the last ${n} days">${L.map(pill).join('')}</div><p class="mu" style="margin:8px 0 0;font-size:14px">Bigger = more often.</p></div>`}
 function dashHTML(){const D=dashDef(),n=D.range,ds=[...Array(n)].map((_,i)=>iso(ago(n-1-i))),vals=ds.map(dayVals),sel=DS.filter(x=>D.on[x[0]]),W=340,H=150,px=8;
  const xl=i=>n==1?W/2:px+i*(W-2*px)/(n-1);const lab=[0,Math.floor((n-1)/2),n-1].filter((x,i,a)=>a.indexOf(x)==i).map(i=>`<text x="${xl(i)}" y="${H+4}" fill="#fff" font-size="10" text-anchor="${i==0?'start':i==n-1?'end':'middle'}">${fd(ds[i])}</text>`).join('');
  let chart='';
@@ -1891,6 +1892,25 @@ function saveSum(){if(!S.sums.includes(ui.draft)){ui.draft.saved=today();S.sums.
 async function copyIt(){const t=ui.copyText();try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}ui.modal=null;render();toast('Copied. Paste it where you choose.')}
 
 // ===== Render =====
+// Word map as a real cloud: the most-used word in the centre, then rings of smaller words around it.
+// Rows nearer the middle are wider (diamond shape), and inside each row the bigger words sit nearer the centre.
+function cloudLayout(m){const pills=[...m.querySelectorAll('span')];if(!pills.length)return;
+ m.classList.remove('laid');m.innerHTML='';pills.forEach(p=>{p.style.transform='';m.appendChild(p)});
+ const W=m.clientWidth,G=8;if(!W)return;const wd=new Map(pills.map(p=>[p,p.getBoundingClientRect().width]));
+ const cap=d=>W*[.92,.86,.74,.62,.52,.44][Math.min(5,d)],rows=[{d:0,o:0,it:[],w:0}];
+ const newRow=()=>{const d=Math.ceil(rows.length/2),a={d,o:-d,it:[],w:0},b={d,o:d,it:[],w:0};rows.push(a,b);return a};
+ const put=p=>{const w=wd.get(p);const ok=rows.slice(1).filter(r=>r.w+(r.it.length?G:0)+w<=cap(r.d)).sort((x,y)=>x.d-y.d||x.w-y.w);let r=ok[0]||newRow();r.it.push(p);r.w+=(r.it.length>1?G:0)+w};
+ // middle row: the biggest word, then words added in pairs (one each side) while they fit, so it stays centred
+ const c=rows[0],rest=pills.slice(1);c.it.push(pills[0]);c.w=wd.get(pills[0]);
+ while(rest.length>=2&&c.w+2*G+wd.get(rest[0])+wd.get(rest[1])<=cap(0)){const p=rest.shift(),q=rest.shift();c.it.push(p,q);c.w+=2*G+wd.get(p)+wd.get(q)}
+ rest.forEach(put);rows.forEach(r=>r.it.sort((x,y)=>wd.get(y)-wd.get(x)));
+ // split a row around its biggest word, filling the lighter side each time
+ const split=r=>{const L=[],R=[];let lw=0,rw=0;r.it.slice(1).forEach(p=>{const w=wd.get(p)+G;if(rw<=lw){R.push(p);rw+=w}else{L.unshift(p);lw+=w}});return{L,R}};
+ m.innerHTML='';m.classList.add('laid');
+ rows.filter(r=>r.it.length).sort((a,b)=>a.o-b.o).forEach(r=>{const row=document.createElement('div');row.className='wrow';const{L,R}=split(r);[...L,r.it[0],...R].forEach(p=>row.appendChild(p));m.appendChild(row)})}
+function cloudAll(){document.querySelectorAll('.wmap').forEach(m=>{if(!m.classList.contains('laid')||m.dataset.w!=m.clientWidth){cloudLayout(m);m.dataset.w=m.clientWidth}})}
+new MutationObserver(()=>requestAnimationFrame(cloudAll)).observe(document.documentElement,{childList:true,subtree:true});
+addEventListener('resize',()=>{document.querySelectorAll('.wmap').forEach(m=>m.dataset.w='');cloudAll()});
 function render(){const v=S.view;$('#app').dataset.v=v;if(v!='home'){ui.medKeep=0;ui.sleepKeep=0}if(v=='patterns'&&ui.ptab!='sum'&&ui.tour==null)award('patterns');const pm=$('main'),pt=pm&&ui.lv==v?pm.scrollTop:0;ui.lv=v;const full=v=='home',tab={home:'home',resources:'home',checkin:'checkin',chat:'chat',patterns:'patterns',sums:'patterns',sumsetup:'patterns',sumview:'patterns',prep:'patterns',journey:'home',settings:'home'}[v]||'';
  const tabs=[['home','Home'],['checkin','Check-in'],['chat','Beary'],['patterns','Patterns']];
  $('#app').innerHTML=(v=='chat'?'<div style="flex:1;display:flex;flex-direction:column;min-height:0">':'')+V[v]()+(v=='chat'?'</div>':'')+`<nav aria-label="Main">${tabs.map(t=>`<button class="${tab==t[0]?'on':''}" ${tab==t[0]?'aria-current="page"':''} onclick="${t[0]=='chat'?'openChat()':`ui.stack=[];go('${t[0]}',false)`}"><svg viewBox="0 0 24 24">${ICON[t[0]=='patterns'?'pat':t[0]]}</svg>${t[1]}</button>`).join('')}</nav>`+modal()+(ui.tour!=null?tourHTML():'')+(ui.splash?splashHTML():'');
