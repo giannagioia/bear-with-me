@@ -1304,6 +1304,8 @@ function seed(){const checks={},sleep={};
  (SCN==2?E2:[...D.slice(0,13),...D.slice(0,3)]).forEach((x,i)=>put(x,29-i));
  const X={2:{ex:[{kind:'walk',min:30}],food:['breakfast','lunch','dinner']},3:{food:['lunch','dinner']},4:{doses:[['08:00',1],['20:00',0]],food:['breakfast','snacks']},5:{ex:[{kind:'yoga',min:25}],food:['breakfast','lunch','dinner']},6:{ex:[{kind:'walk',min:20}],food:['breakfast','dinner']},7:{food:['lunch']},8:{doses:[['08:00',1],['20:00',1]],ex:[{kind:'gym',min:45}],food:['breakfast','lunch','dinner','snacks']},9:{ex:[{kind:'run',min:30}],food:['breakfast','lunch','dinner']},10:{doses:[['08:00',0],['20:00',1]],food:['dinner']},11:{food:['breakfast','lunch']},12:{ex:[{kind:'walk',min:25}],food:['breakfast','lunch','dinner']}};
  if(SCN)Object.keys(X).forEach(i=>{delete X[i].doses});Object.keys(X).forEach(i=>{const d=iso(ago(13-i)),c=checks[d];if(!c)return;const x=X[i];if(x.doses){c.doses=x.doses.map(o=>({t:o[0],done:!!o[1],sample:1}));delete c.meds;delete c.msample}if(x.ex)c.ex=x.ex.map(o=>({...o,t:'17:00',sample:1}));if(x.food){c.food={};x.food.forEach(k=>c.food[k]={done:true,sample:1})}});
+ // steady data set: one day with only the morning dose, and one day with no doses (matches the demo video)
+ if(SCN==1){[[4,[1,0]],[1,[0,0]]].forEach(([k,dn])=>{const c=checks[iso(ago(k))];if(c){c.doses=[{t:'08:00',done:!!dn[0],sample:1},{t:'20:00',done:!!dn[1],sample:1}];delete c.meds;delete c.msample}})}
  {const d=iso(ago(9));if(checks[d])checks[d].entries.push({t:'19:00',mood:'good',energy:'vhigh',note:'Felt wired in the evening.',sample:1})}
  return{view:'home',v2:1,ms:{},routine:['08:00','20:00'],checks,sleep,cur:0,
  conv:[{id:Date.now(),t:new Date().toISOString(),title:'New conversation',msgs:[]}],
